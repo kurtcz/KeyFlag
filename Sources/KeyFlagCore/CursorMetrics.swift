@@ -116,10 +116,18 @@ public struct CursorMetrics: Equatable, Sendable {
     /// next to the pointer: just right of the caret, its top level with the caret's middle
     /// (where the I-beam's hot spot is). Flipped to the left of the caret or up from its
     /// middle when that would leave `screenFrame`, then clamped inside it.
-    public static func caretIndicatorOrigin(caret: NSRect, indicatorSize: NSSize, screenFrame: NSRect) -> NSPoint {
-        var x = caret.maxX + gap
-        if x + indicatorSize.width > screenFrame.maxX {
-            x = caret.minX - gap - indicatorSize.width
+    ///
+    /// With `leftOfCaret` (a right-to-left layout, whose text is to the right of the caret)
+    /// it goes just left of the caret instead, and flips to the right at the left edge.
+    public static func caretIndicatorOrigin(caret: NSRect, indicatorSize: NSSize, screenFrame: NSRect,
+                                            leftOfCaret: Bool = false) -> NSPoint {
+        let right = caret.maxX + gap
+        let left = caret.minX - gap - indicatorSize.width
+        var x: CGFloat
+        if leftOfCaret {
+            x = left < screenFrame.minX ? right : left
+        } else {
+            x = right + indicatorSize.width > screenFrame.maxX ? left : right
         }
         var y = caret.midY - indicatorSize.height
         if y < screenFrame.minY {

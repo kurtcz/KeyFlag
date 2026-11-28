@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import CoreText
 
 public enum Accessibility {
     public static var isTrusted: Bool {
@@ -57,15 +58,20 @@ public enum TextFieldDetector {
         var range = CFRange()
         guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &range) else { return nil }
 
-        // The character before the caret, whose right edge is where the caret is, is the
+        // The character before the caret, whose trailing edge is where the caret is, is the
         // most reliable: some apps (TextEdit) report an empty range a line too high.
         // After a line break that character is on the line above, so use the one after.
+        // In right-to-left text (Hebrew, Arabic) a character's trailing edge is its left one;
+        // spaces and punctuation take the direction of the current layout.
+        let layoutIsRTL = InputSource.current.isRightToLeft
         if range.location > 0, !endsLine(at: range.location - 1, in: focused),
            let rect = bounds(of: CFRange(location: range.location - 1, length: 1), in: focused) {
-            return NSRect(x: rect.maxX, y: rect.minY, width: 1, height: rect.height)
+            let rtl = isRightToLeft(string(at: range.location - 1, in: focused), layoutIsRTL: layoutIsRTL)
+            return NSRect(x: rtl ? rect.minX : rect.maxX, y: rect.minY, width: 1, height: rect.height)
         }
         if let rect = bounds(of: CFRange(location: range.location, length: 1), in: focused), rect.width > 0 {
-            return NSRect(x: rect.minX, y: rect.minY, width: 1, height: rect.height)
+            let rtl = isRightToLeft(string(at: range.location, in: focused), layoutIsRTL: layoutIsRTL)
+            return NSRect(x: rtl ? rect.maxX : rect.minX, y: rect.minY, width: 1, height: rect.height)
         }
         if var rect = bounds(of: CFRange(location: range.location, length: 0), in: focused) {
             // Right after a line break at the end of the text, TextEdit reports the empty
@@ -83,13 +89,42 @@ public enum TextFieldDetector {
 
     /// Whether the character at `index` is a line break (so the caret after it starts a new line).
     private static func endsLine(at index: Int, in element: AXUIElement) -> Bool {
+        guard let string = string(at: index, in: element) else { return false }
+        return string.unicodeScalars.allSatisfy(CharacterSet.newlines.contains)
+    }
+
+    /// The text of the one character (UTF-16 unit) at `index`, or nil if the app won't say.
+    private static func string(at index: Int, in element: AXUIElement) -> String? {
         var range = CFRange(location: index, length: 1)
-        guard let parameter = AXValueCreate(.cfRange, &range) else { return false }
+        guard let parameter = AXValueCreate(.cfRange, &range) else { return nil }
         var value: CFTypeRef?
         guard AXUIElementCopyParameterizedAttributeValue(element, kAXStringForRangeParameterizedAttribute as CFString,
-                                                         parameter, &value) == .success,
-              let string = value as? String else { return false }
-        return string.unicodeScalars.allSatisfy(CharacterSet.newlines.contains)
+                                                         parameter, &value) == .success else { return nil }
+        return value as? String
+    }
+
+    /// Whether `string` is laid out right to left. Characters with no direction of their own
+    /// (spaces, punctuation) or unknown text follow `layoutIsRTL`.
+    nonisolated static func isRightToLeft(_ string: String?, layoutIsRTL: Bool) -> Bool {
+        guard let string, !string.isEmpty else { return layoutIsRTL }
+        // Lay it out in both paragraph directions: a strong character comes out the same in both.
+        let inLTR = runsRightToLeft(string, base: .leftToRight)
+        let inRTL = runsRightToLeft(string, base: .rightToLeft)
+        return inLTR == inRTL ? inLTR : layoutIsRTL
+    }
+
+    private nonisolated static func runsRightToLeft(_ string: String, base: CTWritingDirection) -> Bool {
+        var direction = base
+        let style = withUnsafeBytes(of: &direction) { bytes -> CTParagraphStyle in
+            var setting = CTParagraphStyleSetting(spec: .baseWritingDirection, valueSize: bytes.count,
+                                                  value: bytes.baseAddress!)
+            return CTParagraphStyleCreate(&setting, 1)
+        }
+        let text = NSAttributedString(string: string,
+                                      attributes: [NSAttributedString.Key(kCTParagraphStyleAttributeName as String): style])
+        let line = CTLineCreateWithAttributedString(text)
+        let runs = CTLineGetGlyphRuns(line) as? [CTRun] ?? []
+        return runs.contains { CTRunGetStatus($0).contains(.rightToLeft) }
     }
 
     /// The on-screen bounds of a text range, converted to screen coordinates (y up).

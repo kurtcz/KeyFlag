@@ -16,6 +16,15 @@ public struct InputSource: @unchecked Sendable, Equatable {
     public var id: String { string(kTISPropertyInputSourceID) ?? "" }
     public var localizedName: String { string(kTISPropertyLocalizedName) ?? id }
     public var languages: [String] { object(kTISPropertyInputSourceLanguages) as? [String] ?? [] }
+    /// Whether the source's primary language is written right to left (Arabic, Hebrew,
+    /// Persian, Urdu, …), so text typed with it grows leftwards from the caret.
+    public var isRightToLeft: Bool { Self.isRightToLeft(languages: languages) }
+
+    nonisolated static func isRightToLeft(languages: [String]) -> Bool {
+        guard let primary = languages.first else { return false }
+        return Locale.Language(identifier: primary).characterDirection == .rightToLeft
+    }
+
     public var isKeyboardInputSource: Bool { string(kTISPropertyInputSourceCategory) == (kTISCategoryKeyboardInputSource as String) }
     public var isSelectCapable: Bool { bool(kTISPropertyInputSourceIsSelectCapable) }
     public var isEnabled: Bool { bool(kTISPropertyInputSourceIsEnabled) }

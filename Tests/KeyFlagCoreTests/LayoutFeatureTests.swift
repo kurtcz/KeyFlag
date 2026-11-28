@@ -32,6 +32,44 @@ struct CaretPlacementTests {
         #expect(origin == NSPoint(x: 995 - CursorMetrics.gap - 19, y: 9))
     }
 
+    @Test func sitsLeftOfCaretForRightToLeftLayouts() {
+        let caret = NSRect(x: 500, y: 400, width: 1, height: 18)
+        let origin = CursorMetrics.caretIndicatorOrigin(caret: caret, indicatorSize: size, screenFrame: screen,
+                                                        leftOfCaret: true)
+        #expect(origin == NSPoint(x: 500 - CursorMetrics.gap - 19, y: 409 - 16))
+    }
+
+    @Test func rightToLeftFlipsRightAtLeftScreenEdge() {
+        let caret = NSRect(x: 5, y: 400, width: 1, height: 18)
+        let origin = CursorMetrics.caretIndicatorOrigin(caret: caret, indicatorSize: size, screenFrame: screen,
+                                                        leftOfCaret: true)
+        #expect(origin == NSPoint(x: 6 + CursorMetrics.gap, y: 409 - 16))
+        // Too close to both edges (a narrow screen): clamped inside it.
+        let narrow = NSRect(x: 0, y: 0, width: 30, height: 800)
+        let clamped = CursorMetrics.caretIndicatorOrigin(caret: NSRect(x: 15, y: 400, width: 1, height: 18),
+                                                         indicatorSize: size, screenFrame: narrow, leftOfCaret: true)
+        #expect(clamped == NSPoint(x: 11, y: 409 - 16))
+    }
+
+    @Test func rightToLeftLanguages() {
+        for language in ["ar", "he", "fa", "ur", "yi", "ps"] {
+            #expect(InputSource.isRightToLeft(languages: [language, "en"]), "\(language)")
+        }
+        for languages in [["en"], ["cs"], ["ru"], ["ja"], []] {
+            #expect(!InputSource.isRightToLeft(languages: languages), "\(languages)")
+        }
+    }
+
+    @Test func characterDirectionAtCaret() {
+        #expect(TextFieldDetector.isRightToLeft("ש", layoutIsRTL: false))
+        #expect(TextFieldDetector.isRightToLeft("ب", layoutIsRTL: false))
+        #expect(!TextFieldDetector.isRightToLeft("a", layoutIsRTL: true))
+        // No direction of its own: follows the layout.
+        #expect(TextFieldDetector.isRightToLeft(" ", layoutIsRTL: true))
+        #expect(!TextFieldDetector.isRightToLeft(" ", layoutIsRTL: false))
+        #expect(TextFieldDetector.isRightToLeft(nil, layoutIsRTL: true))
+    }
+
     @Test func convertsAXRectangles() {
         let screens = [NSRect(x: 0, y: 0, width: 1000, height: 800)]
         let rect = TextFieldDetector.cocoaRect(fromAX: CGRect(x: 100, y: 200, width: 0, height: 20),

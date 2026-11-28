@@ -59,7 +59,8 @@ public final class CursorIndicator {
             let center = NSPoint(x: caret.midX, y: caret.midY)
             let screen = NSScreen.screens.first { NSMouseInRect(center, $0.frame, false) } ?? NSScreen.main
             let origin = CursorMetrics.caretIndicatorOrigin(
-                caret: caret, indicatorSize: window.frame.size, screenFrame: screen?.frame ?? .infinite
+                caret: caret, indicatorSize: window.frame.size, screenFrame: screen?.frame ?? .infinite,
+                leftOfCaret: InputSource.current.isRightToLeft
             )
             window.setFrameOrigin(CursorMetrics.pixelAligned(origin, scale: screen?.backingScaleFactor ?? 2))
             return
