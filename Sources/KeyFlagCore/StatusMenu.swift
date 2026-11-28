@@ -122,7 +122,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
             .tip("Shows the current layout next to the pointer whenever it's over a text field." + needsAccess))
         menu.addItem(toggle("At Text Caret", settings.showIndicatorAtCaret, #selector(toggleShowAtCaret))
             .symbol("character.cursor.ibeam")
-            .tip("Shows the current layout beside the text caret when you click into a text field or switch layouts, until you click elsewhere or focus moves. Follows Hide While Typing. "
+            .tip("Shows the current layout beside the text caret when you click into a text field or switch layouts, until you click elsewhere or focus moves. Follows Hide While Typing: with it off, typing into a field shows it too. "
                 + "Some apps don't report where their caret is." + needsAccess))
         menu.addItem(.separator())
         menu.addItem(toggle("Hide While Typing", settings.hideIndicatorWhileTyping, #selector(toggleHideWhileTyping))

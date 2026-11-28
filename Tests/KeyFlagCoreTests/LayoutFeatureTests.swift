@@ -129,6 +129,7 @@ struct FlagOverrideTests {
         #expect(codes.count > 200)
         #expect(codes.contains("CZ") && codes.contains("GB") && codes.contains("MX"))
         #expect(codes.allSatisfy { $0.count == 2 })
+        #expect(!codes.contains("EZ") && !codes.contains("QO"))
         #expect(countries.map(\.name) == countries.map(\.name).sorted { $0.localizedStandardCompare($1) == .orderedAscending })
     }
 }

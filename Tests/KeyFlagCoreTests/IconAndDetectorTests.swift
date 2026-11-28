@@ -65,6 +65,28 @@ struct InputSourceIconTests {
 }
 
 struct TextFieldDetectorTests {
+    @Test func monacoEditorGroupCountsAsText() {
+        #expect(TextFieldDetector.isMonacoEditor(classList: ["monaco-editor", "no-user-select", "mac", "vs-dark"]))
+        #expect(!TextFieldDetector.isMonacoEditor(classList: ["lines-content", "monaco-editor-background"]))
+        #expect(!TextFieldDetector.isMonacoEditor(classList: []))
+    }
+
+    @Test func monacoInputIsIgnoredOnlyWhenEmpty() {
+        #expect(TextFieldDetector.isMonacoHiddenInput(classList: ["native-edit-context"], characterCount: 0))
+        #expect(TextFieldDetector.isMonacoHiddenInput(classList: ["inputarea", "monaco-mouse-cursor-text"], characterCount: nil))
+        // In screen reader mode it holds the text around the caret and sits at the caret.
+        #expect(!TextFieldDetector.isMonacoHiddenInput(classList: ["native-edit-context"], characterCount: 70))
+        #expect(!TextFieldDetector.isMonacoHiddenInput(classList: [], characterCount: 0))
+    }
+
+    @Test func boundsOfTheWholeElementAreNotACaret() {
+        // Excel's cell editor reports the cell's frame for every range.
+        let cell = CGRect(x: 367, y: 446, width: 64, height: 15)
+        #expect(TextFieldDetector.isWholeElement(cell, frame: cell))
+        #expect(!TextFieldDetector.isWholeElement(CGRect(x: 370, y: 446, width: 7, height: 15), frame: cell))
+        #expect(!TextFieldDetector.isWholeElement(cell, frame: nil))
+    }
+
     @Test(arguments: ["AXTextField", "AXTextArea", "AXComboBox"])
     func textRolesAreTextInputs(role: String) {
         #expect(TextFieldDetector.isTextInput(role: role, subrole: nil, hasEditableAncestor: false))

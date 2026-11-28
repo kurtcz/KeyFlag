@@ -34,7 +34,30 @@ public enum TextFieldDetector {
 
     public static func isTextElementUnderMouse() -> Bool {
         guard let element = elementAtMouse() else { return false }
-        return isTextInput(element)
+        return isTextInput(element) || isInMonacoEditor(element)
+    }
+
+    /// How many levels above the element under the pointer to look for a Monaco editor. Its
+    /// text lines sit two levels below the editor group.
+    nonisolated static let monacoSearchDepth = 4
+
+    /// Monaco (VS Code, Cursor and other editors built on it) draws its code in plain groups
+    /// and takes typing through a hidden element, so nothing under the pointer looks editable.
+    /// Chromium reports the HTML classes, and the editor's own group has `monaco-editor`.
+    nonisolated static func isMonacoEditor(classList: [String]) -> Bool {
+        classList.contains("monaco-editor")
+    }
+
+    private static func isInMonacoEditor(_ element: AXUIElement) -> Bool {
+        // Only Chromium content has class lists; elsewhere this stops after one query.
+        var current = element
+        for _ in 0...monacoSearchDepth {
+            guard let classList = attribute(current, "AXDOMClassList") as? [String] else { return false }
+            if isMonacoEditor(classList: classList) { return true }
+            guard let parent = attribute(current, kAXParentAttribute) else { return false }
+            current = parent as! AXUIElement
+        }
+        return false
     }
 
     public static func isFocusedElementTextInput() -> Bool {
@@ -52,8 +75,13 @@ public enum TextFieldDetector {
     }
 
     private static func caretRect(in focused: AXUIElement) -> NSRect? {
-        guard isTextInput(focused),
-              let rangeValue = attribute(focused, kAXSelectedTextRangeAttribute),
+        guard isTextInput(focused) else { return nil }
+        return rangeCaretRect(in: focused) ?? textMarkerCaretRect(in: focused)
+    }
+
+    /// The caret from the bounds of the characters next to it, which most apps support.
+    private static func rangeCaretRect(in focused: AXUIElement) -> NSRect? {
+        guard let rangeValue = attribute(focused, kAXSelectedTextRangeAttribute),
               CFGetTypeID(rangeValue) == AXValueGetTypeID() else { return nil }
         var range = CFRange()
         guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &range) else { return nil }
@@ -85,6 +113,32 @@ public enum TextFieldDetector {
             return NSRect(x: rect.minX, y: rect.minY, width: max(rect.width, 1), height: rect.height)
         }
         return nil
+    }
+
+    /// The caret from the selection's text markers, which Chromium and WebKit report even where
+    /// character bounds fail, such as VS Code's editor in screen reader mode.
+    private static func textMarkerCaretRect(in focused: AXUIElement) -> NSRect? {
+        let characterCount = attribute(focused, kAXNumberOfCharactersAttribute) as? Int
+        let classList = attribute(focused, "AXDOMClassList") as? [String] ?? []
+        guard !isMonacoHiddenInput(classList: classList, characterCount: characterCount),
+              let markers = attribute(focused, "AXSelectedTextMarkerRange") else { return nil }
+        var value: CFTypeRef?
+        guard AXUIElementCopyParameterizedAttributeValue(focused, "AXBoundsForTextMarkerRange" as CFString,
+                                                         markers, &value) == .success,
+              let value, CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
+        var rect = CGRect.zero
+        guard AXValueGetValue(value as! AXValue, .cgRect, &rect),
+              let primary = NSScreen.screens.first,
+              let converted = cocoaRect(fromAX: rect, primaryScreenHeight: primary.frame.maxY,
+                                        screens: NSScreen.screens.map(\.frame)) else { return nil }
+        return NSRect(x: converted.minX, y: converted.minY, width: 1, height: converted.height)
+    }
+
+    /// Monaco's input element outside screen reader mode: empty, and kept at the start of the
+    /// caret's line whatever the column, so its position would put the flag over the text.
+    nonisolated static func isMonacoHiddenInput(classList: [String], characterCount: Int?) -> Bool {
+        let isMonacoInput = classList.contains("native-edit-context") || classList.contains("inputarea")
+        return isMonacoInput && (characterCount ?? 0) == 0
     }
 
     /// Whether the character at `index` is a line break (so the caret after it starts a new line).
@@ -137,9 +191,25 @@ public enum TextFieldDetector {
               let value, CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
         var rect = CGRect.zero
         guard AXValueGetValue(value as! AXValue, .cgRect, &rect),
+              !isWholeElement(rect, frame: frame(of: element)),
               let primary = NSScreen.screens.first else { return nil }
         return cocoaRect(fromAX: rect, primaryScreenHeight: primary.frame.maxY,
                          screens: NSScreen.screens.map(\.frame))
+    }
+
+    /// Whether a text range's bounds are just the element's own frame. Excel's cell editor
+    /// answers that for every range, which says nothing about where the caret is.
+    nonisolated static func isWholeElement(_ rect: CGRect, frame: CGRect?) -> Bool {
+        guard let frame else { return false }
+        return abs(rect.minX - frame.minX) < 0.5 && abs(rect.minY - frame.minY) < 0.5
+            && abs(rect.width - frame.width) < 0.5 && abs(rect.height - frame.height) < 0.5
+    }
+
+    /// The element's frame in AX coordinates, or nil if it doesn't report one.
+    private static func frame(of element: AXUIElement) -> CGRect? {
+        guard let value = attribute(element, "AXFrame"), CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
+        var rect = CGRect.zero
+        return AXValueGetValue(value as! AXValue, .cgRect, &rect) ? rect : nil
     }
 
     /// Converts an AX rectangle (top-left origin on the primary screen) to screen

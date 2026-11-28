@@ -3,8 +3,8 @@ import AppKit
 /// Shows the flag next to the text caret (Settings.showIndicatorAtCaret) after a click that
 /// leaves a text input focused, and when the layout or Caps Lock changes while one is
 /// focused. It has no timeout. Like the pointer indicator it hides when you type if
-/// Settings.hideIndicatorWhileTyping is on; otherwise it stays and moves along with the
-/// caret. It also hides when you scroll or click, another app comes to the front, or focus
+/// Settings.hideIndicatorWhileTyping is on; otherwise a keystroke into a text input shows
+/// it too, and it stays and moves along with the caret. It also hides when you scroll or click, another app comes to the front, or focus
 /// leaves the field.
 @MainActor
 public final class CaretIndicatorController {
@@ -32,11 +32,19 @@ public final class CaretIndicatorController {
         self?.hide()
     }
 
-    /// Hides on a keystroke when "Indicator ▸ Hide While Typing" is on; otherwise follows the
-    /// caret right after it instead of waiting for the next check.
+    /// Hides on a keystroke when "Indicator ▸ Hide While Typing" is on. Otherwise follows the
+    /// caret right after it instead of waiting for the next check, or, while hidden, shows it
+    /// if the keystroke left a text input focused, as Tab does when it moves between fields
+    /// without a click.
     private lazy var keyMonitor = EventMonitor(mask: [.keyDown]) { [weak self] _ in
         guard let self else { return }
-        if self.settings.hideIndicatorWhileTyping { self.hide() } else { self.followSoon() }
+        if self.settings.hideIndicatorWhileTyping {
+            self.hide()
+        } else if self.shown != nil {
+            self.followSoon()
+        } else {
+            self.scheduleShow(after: Self.clickSettleDelay)
+        }
     }
     private var followWork: DispatchWorkItem?
     /// Time for the app to insert the character and move its caret.

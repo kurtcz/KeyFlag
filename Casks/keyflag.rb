@@ -2,7 +2,7 @@
 # After each release: set version and sha256 (shasum -a 256 build/KeyFlag-<version>.zip).
 cask "keyflag" do
   version "0.1.0"
-  sha256 "4c2ad5a6c84084bccac1631bf1b68a386ea048c7fc28ff3ca9dcfeecd1adddbc"
+  sha256 "4621da4053836cb337c8521ecc1ddd13da8feee7d65852de7f06108d1b3dcad1"
 
   url "https://github.com/kurtcz/KeyFlag/releases/download/v#{version}/KeyFlag-#{version}.zip"
   name "KeyFlag"
