@@ -141,18 +141,19 @@ Done:
 - [x] Signing scripts (Apple Development locally, Developer ID + notarization for release)
 - [x] First notarized release: 0.1.0, signed with Developer ID
 
-- [x] Caps Lock awareness: ⇪ next to the indicator and the menu bar icon while Caps Lock is on (**Show Caps Lock State**), and the indicator reappears when it's toggled
+- [x] Caps Lock awareness: ⇪ next to the indicator and the menu bar icon while Caps Lock is on (**Indicator ▸ Show Caps Lock State**), and the indicator reappears when it's toggled
 - [x] One-time warning per input source whose icon KeyFlag can't get (it falls back to a letter badge), with a prefilled issue link to report it
 - [x] Indicator placed just right of the visible cursor (its drawn pixels and hot spot, not a fixed offset), top level with the pointer; flips left/up at screen edges
 - [x] Sharper icons on mixed-scale displays: pixel-aligned indicator window, waving frames carry 1× and 2× bitmaps
 - [x] Automatic updates (Sparkle 2): updater and menu item, `appcast.xml`, `release.sh` signs the zip and prints the appcast item
 - [x] Menu review: macOS 13+ wording, tooltips explaining each indicator option
+- [x] Indicator settings grouped in an **Indicator** submenu (Next to Pointer, At Text Caret, Hide While Typing, Show Caps Lock State, Reduce Size, Fix Translucent Indicator), so the top level stays short
 - [x] Homebrew cask (`Casks/keyflag.rb`, for a tap)
 - [x] Sparkle EdDSA key pair (public key in `build-app.sh`, private key in the maintainer's keychain)
 - [x] First notarized release, 0.1.0, on GitHub Releases
 - [x] Cask published in the [kurtcz/homebrew-tap](https://github.com/kurtcz/homebrew-tap) tap
 - [x] **Remember Layout for Each App** (off by default): switches to the layout last used in an app when it comes to the front
-- [x] **Show Indicator at Text Caret** (off by default): shows the flag beside the text caret (placed as it is next to the pointer) after a click into a text field or a layout switch, until you scroll, click or focus moves; it hides as you type when **Hide Indicator While Typing** is on and otherwise moves with the caret; only in apps that report their caret
+- [x] **Indicator ▸ At Text Caret** (off by default): shows the flag beside the text caret (placed as it is next to the pointer) after a click into a text field or a layout switch, until you scroll, click or focus moves; it hides as you type when **Hide While Typing** is on and otherwise moves with the caret; only in apps that report their caret
 - [x] **Flash Flag When Layout Changes** (off by default): a large flag and the layout's name in a HUD for a moment after each switch
 - [x] **Flag for Each Layout**: pick any country's flag for a layout (English → 🇬🇧, Spanish → 🇲🇽), input methods included, or keep macOS's icon
 - [x] **Coat of Arms** flag style: the shield from the country's coat of arms, from Wikimedia Commons, drawn a quarter taller than the flags but just as wide, so the menu bar item keeps its width (87: European countries, regions, and old kingdoms and empires such as Bohemia, Bourbon France or Prussia). To stay readable at menu bar size they leave out supporters, mantles, mottos and crowns, use the lesser arms where there are any (Czech Republic, Liechtenstein), and round state emblems are cut down to their central symbol (the Soviet hammer and sickle on the globe, Italy's star); Belarus, France, the Ottoman Empire and Austria-Hungary, whose emblems stay unreadable, show their flag. The rest fall back to the emoji flag, or the drawn flag for regional and historical flags without one

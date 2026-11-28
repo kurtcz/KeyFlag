@@ -32,7 +32,7 @@ public final class CaretIndicatorController {
         self?.hide()
     }
 
-    /// Hides on a keystroke when "Hide Indicator While Typing" is on; otherwise follows the
+    /// Hides on a keystroke when "Indicator ▸ Hide While Typing" is on; otherwise follows the
     /// caret right after it instead of waiting for the next check.
     private lazy var keyMonitor = EventMonitor(mask: [.keyDown]) { [weak self] _ in
         guard let self else { return }

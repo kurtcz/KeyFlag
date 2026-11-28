@@ -67,30 +67,12 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
             .symbol("macwindow.on.rectangle")
             .tip("Switches to the layout you last used in an app when it comes to the front. "
                 + "Turn off \u{201C}Automatically switch to a document's input source\u{201D} in Keyboard Settings so the two don't compete."))
-        menu.addItem(.separator())
-
-        let trusted = Accessibility.isTrusted
-        menu.addItem(toggle("Show Indicator Next to Pointer", settings.showCursorIndicator, #selector(toggleShowCursorIndicator))
-            .symbol("cursorarrow.rays")
-            .tip("Shows the current layout next to the pointer whenever it's over a text field."
-                + (trusted ? "" : " Needs Accessibility access.")))
-        menu.addItem(toggle("Show Indicator at Text Caret", settings.showIndicatorAtCaret, #selector(toggleShowAtCaret))
-            .symbol("character.cursor.ibeam")
-            .tip("Shows the current layout beside the text caret when you click into a text field or switch layouts, until you click elsewhere or focus moves. Follows Hide Indicator While Typing. "
-                + "Some apps don't report where their caret is."
-                + (trusted ? "" : " Needs Accessibility access.")))
         menu.addItem(toggle("Flash Flag When Layout Changes", settings.flashOnLayoutChange, #selector(toggleFlash))
             .symbol("rectangle.inset.filled")
             .tip("Shows a large flag in the middle of the screen for a moment whenever the layout switches."))
-        menu.addItem(toggle("Hide Indicator While Typing", settings.hideIndicatorWhileTyping, #selector(toggleHideWhileTyping))
-            .symbol("eye.slash")
-            .tip("Hides the indicator while you type, scroll or drag, until you move the pointer or switch layouts. With the indicator at the text caret, hides that one as you type too; off, it moves along with the caret."
-                + (trusted ? "" : " Needs Accessibility access.")))
-        menu.addItem(toggle("Show Caps Lock State", settings.showCapsLockState, #selector(toggleShowCapsLock))
-            .symbol("capslock")
-            .tip("Adds ⇪ to the indicator and the menu bar icon while Caps Lock is on."))
-        menu.addItem(toggle("Reduce Indicator Size", settings.reduceIndicatorSize, #selector(toggleReduceSize))
-            .symbol("arrow.down.right.and.arrow.up.left"))
+        menu.addItem(.separator())
+
+        menu.addItem(indicatorMenu())
         menu.addItem(submenu(
             "Flags",
             options: FlagStyle.allCases.map { ($0.title, $0.rawValue) },
@@ -100,13 +82,6 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
             .tip("Flags for keyboard layouts. Input methods keep their own icons."))
         menu.addItem(layoutFlagsMenu().symbol("flag.2.crossed")
             .tip("Pick the flag a layout shows, e.g. the British flag for U.S. English, or keep macOS's icon for it."))
-        menu.addItem(submenu(
-            "Fix Translucent Indicator",
-            options: IndicatorTint.allCases.map { ($0.title, $0.rawValue) },
-            selected: settings.indicatorTint.rawValue,
-            action: #selector(selectTint(_:))
-        ).symbol("circle.lefthalf.filled")
-            .tip("Some input sources have see-through icons that are hard to see next to the pointer. Pick a color to fill them."))
         menu.addItem(submenu(
             "Menu Bar Icon",
             options: StatusbarIconMode.allCases.map { ($0.title, $0.rawValue) },
@@ -135,6 +110,41 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(about)
         menu.addItem(NSMenuItem(title: "Quit KeyFlag", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
             .symbol("power"))
+    }
+
+    /// Indicator ▸ where the indicator shows, then how it behaves and looks.
+    private func indicatorMenu() -> NSMenuItem {
+        let trusted = Accessibility.isTrusted
+        let needsAccess = trusted ? "" : " Needs Accessibility access."
+        let menu = NSMenu()
+        menu.addItem(toggle("Next to Pointer", settings.showCursorIndicator, #selector(toggleShowCursorIndicator))
+            .symbol("cursorarrow.rays")
+            .tip("Shows the current layout next to the pointer whenever it's over a text field." + needsAccess))
+        menu.addItem(toggle("At Text Caret", settings.showIndicatorAtCaret, #selector(toggleShowAtCaret))
+            .symbol("character.cursor.ibeam")
+            .tip("Shows the current layout beside the text caret when you click into a text field or switch layouts, until you click elsewhere or focus moves. Follows Hide While Typing. "
+                + "Some apps don't report where their caret is." + needsAccess))
+        menu.addItem(.separator())
+        menu.addItem(toggle("Hide While Typing", settings.hideIndicatorWhileTyping, #selector(toggleHideWhileTyping))
+            .symbol("eye.slash")
+            .tip("Hides the indicator while you type, scroll or drag, until you move the pointer or switch layouts. With the indicator at the text caret, hides that one as you type too; off, it moves along with the caret."
+                + needsAccess))
+        menu.addItem(toggle("Show Caps Lock State", settings.showCapsLockState, #selector(toggleShowCapsLock))
+            .symbol("capslock")
+            .tip("Adds ⇪ to the indicator and the menu bar icon while Caps Lock is on."))
+        menu.addItem(toggle("Reduce Size", settings.reduceIndicatorSize, #selector(toggleReduceSize))
+            .symbol("arrow.down.right.and.arrow.up.left"))
+        menu.addItem(submenu(
+            "Fix Translucent Indicator",
+            options: IndicatorTint.allCases.map { ($0.title, $0.rawValue) },
+            selected: settings.indicatorTint.rawValue,
+            action: #selector(selectTint(_:))
+        ).symbol("circle.lefthalf.filled")
+            .tip("Some input sources have see-through icons that are hard to see next to the pointer. Pick a color to fill them."))
+
+        let parent = NSMenuItem(title: "Indicator", action: nil, keyEquivalent: "")
+        parent.submenu = menu
+        return parent.symbol("cursorarrow.rays")
     }
 
     /// Layouts → (Automatic, macOS Icon, every country). The country lists are long, so
