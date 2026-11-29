@@ -12,6 +12,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     )
     private lazy var layoutFlash = LayoutFlash(settings: settings)
     private lazy var perAppLayoutSwitcher = PerAppLayoutSwitcher(settings: settings)
+    private lazy var layoutSwitcher = LayoutSwitcher(settings: settings)
+    private lazy var passwordFieldSwitcher = PasswordFieldSwitcher(settings: settings)
 
     override public init() {
         super.init()
@@ -26,6 +28,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         caretIndicatorController.start()
         layoutFlash.start()
         perAppLayoutSwitcher.start()
+        layoutSwitcher.start()
+        passwordFieldSwitcher.start()
         UnsupportedInputSourceWarning.checkCurrent(settings: settings)
         if !Accessibility.isTrusted {
             Accessibility.requestTrust()

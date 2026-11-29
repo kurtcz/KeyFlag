@@ -48,7 +48,9 @@ public final class PerAppLayoutSwitcher {
     }
 
     private func layoutChanged() {
-        guard settings.rememberLayoutPerApp, let bundleID = activeBundleID else { return }
+        // The password-field layout is temporary, not the one the app is used with.
+        guard settings.rememberLayoutPerApp, !PasswordFieldSwitcher.isEngaged,
+              let bundleID = activeBundleID else { return }
         let current = InputSource.current.id
         guard !current.isEmpty, settings.appLayouts[bundleID] != current else { return }
         settings.appLayouts[bundleID] = current

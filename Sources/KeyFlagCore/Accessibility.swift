@@ -33,8 +33,55 @@ public enum TextFieldDetector {
     }
 
     public static func isTextElementUnderMouse() -> Bool {
-        guard let element = elementAtMouse() else { return false }
-        return isTextInput(element) || isInMonacoEditor(element)
+        textElementUnderMouse() != nil
+    }
+
+    /// The text input under the pointer, or nil when there is none.
+    public static func textElementUnderMouse() -> AXUIElement? {
+        guard let element = elementAtMouse() else { return nil }
+        return isTextInput(element) || isInMonacoEditor(element) ? element : nil
+    }
+
+    /// The bundle ID of the app an element belongs to.
+    public static func bundleID(of element: AXUIElement) -> String? {
+        var pid: pid_t = 0
+        guard AXUIElementGetPid(element, &pid) == .success else { return nil }
+        return NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
+    }
+
+    /// Whether the focused element is a password field, or nil if the app didn't answer in
+    /// time (Safari sometimes misses the short timeout while a page is busy). Native secure
+    /// fields and web password inputs (Safari, Chromium, Firefox) report the
+    /// AXSecureTextField subrole.
+    public static func isFocusedElementSecure() -> Bool? {
+        guard let element = focusedElementOfFrontmostApp() else { return nil }
+        AXUIElementSetMessagingTimeout(element, 0.1)
+        var subrole: CFTypeRef?
+        switch AXUIElementCopyAttributeValue(element, kAXSubroleAttribute as CFString, &subrole) {
+        case .success:
+            return isSecure(role: attribute(element, kAXRoleAttribute) as? String, subrole: subrole as? String)
+        case .noValue, .attributeUnsupported:
+            return false
+        default:
+            return nil
+        }
+    }
+
+    /// The focused element, asked of the frontmost app. The system-wide query fails
+    /// (kAXErrorCannotComplete) in Safari and Chrome while the app's own one answers.
+    private static func focusedElementOfFrontmostApp() -> AXUIElement? {
+        if let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier {
+            let app = AXUIElementCreateApplication(pid)
+            AXUIElementSetMessagingTimeout(app, 0.1)
+            if let focused = attribute(app, kAXFocusedUIElementAttribute) {
+                return (focused as! AXUIElement)
+            }
+        }
+        return attribute(systemWide, kAXFocusedUIElementAttribute).map { $0 as! AXUIElement }
+    }
+
+    nonisolated static func isSecure(role: String?, subrole: String?) -> Bool {
+        subrole == kAXSecureTextFieldSubrole
     }
 
     /// How many levels above the element under the pointer to look for a Monaco editor. Its

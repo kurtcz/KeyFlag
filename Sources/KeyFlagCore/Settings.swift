@@ -43,18 +43,20 @@ public enum FlagStyle: Int, CaseIterable, Sendable {
 }
 
 /// Recolors the cursor indicator for layouts whose icon is a see-through template.
+/// Raw values are stored in UserDefaults, so existing values must not change. 1 was Gray,
+/// too close to Disabled to be useful; it now reads as missing → Disabled.
 public enum IndicatorTint: Int, CaseIterable, Sendable {
     case disabled = 0
-    case gray
-    case red
-    case green
-    case blue
+    case red = 2
+    case amber = 5
+    case green = 3
+    case blue = 4
 
     public var title: String {
         switch self {
         case .disabled: "Disabled"
-        case .gray: "Gray"
         case .red: "Red"
+        case .amber: "Amber"
         case .green: "Green"
         case .blue: "Blue"
         }
@@ -63,8 +65,8 @@ public enum IndicatorTint: Int, CaseIterable, Sendable {
     public var color: NSColor? {
         switch self {
         case .disabled: nil
-        case .gray: .systemGray
         case .red: .systemRed
+        case .amber: NSColor(srgbRed: 1, green: 0.75, blue: 0, alpha: 1)
         case .green: .systemGreen
         case .blue: .systemBlue
         }
@@ -94,6 +96,10 @@ public final class Settings {
         case showIndicatorAtCaret
         case flashOnLayoutChange
         case flagOverrides
+        case excludedApps
+        case layoutShortcuts
+        case modifierTaps
+        case passwordLayoutID
     }
 
 
@@ -189,6 +195,52 @@ public final class Settings {
     public var flagOverrides: [String: String] {
         get { defaults.dictionary(forKey: Key.flagOverrides.rawValue) as? [String: String] ?? [:] }
         set { store(newValue, .flagOverrides) }
+    }
+
+    /// Bundle IDs of apps where neither indicator shows (terminals, whose whole window is one text area).
+    public var excludedApps: [String] {
+        get { defaults.stringArray(forKey: Key.excludedApps.rawValue) ?? [] }
+        set { store(newValue, .excludedApps) }
+    }
+
+    public func isExcluded(bundleID: String?) -> Bool {
+        guard let bundleID else { return false }
+        return excludedApps.contains(bundleID)
+    }
+
+    /// Switch target (an input source ID or `SwitchTarget.previousID`) → global shortcut.
+    public var layoutShortcuts: [String: Shortcut] {
+        get {
+            let raw = defaults.dictionary(forKey: Key.layoutShortcuts.rawValue) as? [String: [String: Int]] ?? [:]
+            return raw.compactMapValues(Shortcut.init(plist:))
+        }
+        set { store(newValue.mapValues(\.plist), .layoutShortcuts) }
+    }
+
+    /// Modifier key tapped alone → switch target (an input source ID or `SwitchTarget.previousID`).
+    public var modifierTaps: [ModifierTapKey: String] {
+        get {
+            let raw = defaults.dictionary(forKey: Key.modifierTaps.rawValue) as? [String: String] ?? [:]
+            return Dictionary(uniqueKeysWithValues: raw.compactMap { key, value in
+                ModifierTapKey(rawValue: key).map { ($0, value) }
+            })
+        }
+        set {
+            store(Dictionary(uniqueKeysWithValues: newValue.map { ($0.key.rawValue, $0.value) }), .modifierTaps)
+        }
+    }
+
+    /// The layout to switch to while a password field has focus, or nil to leave the layout alone.
+    public var passwordLayoutID: String? {
+        get { defaults.string(forKey: Key.passwordLayoutID.rawValue) }
+        set {
+            if let newValue {
+                store(newValue, .passwordLayoutID)
+            } else {
+                defaults.removeObject(forKey: Key.passwordLayoutID.rawValue)
+                notificationCenter.post(name: Self.didChangeNotification, object: self)
+            }
+        }
     }
 
     private func bool(_ key: Key, default value: Bool) -> Bool {

@@ -119,4 +119,13 @@ struct SpecialFlagTests {
             try rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "\(dir)/\(code).png"))
         }
     }
+
+    @Test func groupsAreInMenuOrder() {
+        #expect(SpecialFlag.Group.allCases == [.regional, .historical, .monarchy])
+        #expect(SpecialFlag.inGroup(.regional).prefix(3).map(\.name) == ["England", "Scotland", "Wales"])
+        let monarchies = SpecialFlag.inGroup(.monarchy).map(\.name)
+        #expect(monarchies.prefix(4) == ["Austria-Hungary", "Austrian Empire", "Kingdom of Bavaria", "Bohemia"])
+        #expect(monarchies.last == "Kingdom of Yugoslavia")
+        #expect(SpecialFlag.inGroup(.historical).map(\.name) == ["Czechoslovakia", "East Germany", "Soviet Union", "Yugoslavia"])
+    }
 }

@@ -78,7 +78,11 @@ public final class CaretIndicatorController {
             clickMonitor.start()
             activityMonitor.start()
             keyMonitor.start()
-            if shown != nil { indicator.updateImage() }
+            if let shown, settings.isExcluded(bundleID: TextFieldDetector.bundleID(of: shown.element)) {
+                hide()
+            } else if shown != nil {
+                indicator.updateImage()
+            }
         } else {
             clickMonitor.stop()
             activityMonitor.stop()
@@ -99,7 +103,8 @@ public final class CaretIndicatorController {
 
     private func showAtCaret() {
         guard settings.showIndicatorAtCaret, Accessibility.isTrusted,
-              let caret = TextFieldDetector.focusedCaret() else { return }
+              let caret = TextFieldDetector.focusedCaret(),
+              !settings.isExcluded(bundleID: TextFieldDetector.bundleID(of: caret.element)) else { return }
         shown = caret
         indicator.anchor = .caret(caret.rect)
         indicator.updateImage()

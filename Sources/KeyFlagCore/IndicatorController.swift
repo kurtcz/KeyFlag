@@ -98,6 +98,6 @@ public final class IndicatorController {
         settings.showCursorIndicator
             && !suppressedByActivity
             && Accessibility.isTrusted
-            && TextFieldDetector.isTextElementUnderMouse()
+            && TextFieldDetector.textElementUnderMouse().map { !settings.isExcluded(bundleID: TextFieldDetector.bundleID(of: $0)) } ?? false
     }
 }

@@ -2,7 +2,7 @@
 # Builds, signs with Developer ID, notarizes and staples KeyFlag.app, then zips it for
 # distribution: build/KeyFlag-<version>.zip
 #
-#   VERSION=0.2.0 Scripts/release.sh
+#   Scripts/release.sh                   the version in build-app.sh (VERSION=x.y.z overrides it)
 #   BUILD=11 Scripts/release.sh          re-release the same version with a new build
 #
 # The build number (CFBundleVersion, default: the commit count) must be higher than every

@@ -26,6 +26,10 @@ public struct InputSource: @unchecked Sendable, Equatable {
     }
 
     public var isKeyboardInputSource: Bool { string(kTISPropertyInputSourceCategory) == (kTISCategoryKeyboardInputSource as String) }
+    /// Whether it types Latin letters, as macOS requires in password fields.
+    public var isASCIICapable: Bool { bool(kTISPropertyInputSourceIsASCIICapable) }
+    /// A keyboard layout, as opposed to an input method such as Pinyin.
+    public var isKeyboardLayout: Bool { string(kTISPropertyInputSourceType) == (kTISTypeKeyboardLayout as String) }
     public var isSelectCapable: Bool { bool(kTISPropertyInputSourceIsSelectCapable) }
     public var isEnabled: Bool { bool(kTISPropertyInputSourceIsEnabled) }
     public var iconImageURL: URL? { object(kTISPropertyIconImageURL) as? URL }

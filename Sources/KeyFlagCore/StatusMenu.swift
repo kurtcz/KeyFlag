@@ -2,7 +2,8 @@ import AppKit
 
 /// The menu bar item and its menu. The menu is rebuilt each time it opens.
 ///
-/// Order: layouts, indicator options, appearance, system shortcuts, app items. Titles use
+/// Order: layouts, the system Input menu's items, the Accessibility prompt when needed, the
+/// Switching, Indicator, Flags and Menu Bar Icon submenus, then app items. Titles use
 /// macOS 13+ wording ("Keyboard Settings", not "Preferences") and title case.
 @MainActor
 public final class StatusMenu: NSObject, NSMenuDelegate {
@@ -63,44 +64,32 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
             item.image = InputSourceIcon.image(for: source, style: settings.flagStyle, height: 16)
             menu.addItem(item)
         }
-        menu.addItem(toggle("Remember Layout for Each App", settings.rememberLayoutPerApp, #selector(toggleRememberPerApp))
-            .symbol("macwindow.on.rectangle")
-            .tip("Switches to the layout you last used in an app when it comes to the front. "
-                + "Turn off \u{201C}Automatically switch to a document's input source\u{201D} in Keyboard Settings so the two don't compete."))
-        menu.addItem(toggle("Flash Flag When Layout Changes", settings.flashOnLayoutChange, #selector(toggleFlash))
-            .symbol("rectangle.inset.filled")
-            .tip("Shows a large flag in the middle of the screen for a moment whenever the layout switches."))
         menu.addItem(.separator())
 
+        // As in macOS's own Input menu, which this one stands in for.
+        menu.addItem(action("Show Emoji & Symbols", #selector(showEmojiAndSymbols)).symbol("face.smiling"))
+        menu.addItem(action("Show Keyboard Viewer", #selector(showKeyboardViewer)).symbol("keyboard"))
+        menu.addItem(action("Open Keyboard Settings…", #selector(openKeyboardSettings)).symbol("gearshape"))
+        menu.addItem(.separator())
+
+        if !Accessibility.isTrusted {
+            menu.addItem(action("Grant Accessibility Access…", #selector(grantAccessibility)).symbol("exclamationmark.triangle")
+                .tip("The indicators, Layout in Password Fields and modifier-tap shortcuts need Accessibility access."))
+            menu.addItem(.separator())
+        }
+
+        menu.addItem(switchingMenu())
         menu.addItem(indicatorMenu())
-        menu.addItem(submenu(
-            "Flags",
-            options: FlagStyle.allCases.map { ($0.title, $0.rawValue) },
-            selected: settings.flagStyle.rawValue,
-            action: #selector(selectFlagStyle(_:))
-        ).symbol("flag")
-            .tip("Flags for keyboard layouts. Input methods keep their own icons."))
-        menu.addItem(layoutFlagsMenu().symbol("flag.2.crossed")
-            .tip("Pick the flag a layout shows, e.g. the British flag for U.S. English, or keep macOS's icon for it."))
+        menu.addItem(flagsMenu())
         menu.addItem(submenu(
             "Menu Bar Icon",
             options: StatusbarIconMode.allCases.map { ($0.title, $0.rawValue) },
             selected: settings.statusbarIconMode.rawValue,
             action: #selector(selectStatusbarMode(_:))
         ).symbol("menubar.rectangle"))
+        menu.addItem(.separator())
+
         menu.addItem(toggle("Launch at Login", LoginItem.isEnabled, #selector(toggleLaunchAtLogin)).symbol("togglepower"))
-        menu.addItem(.separator())
-
-        menu.addItem(action("Open Keyboard Settings…", #selector(openKeyboardSettings)).symbol("gearshape"))
-        menu.addItem(action("Show Keyboard Viewer", #selector(showKeyboardViewer)).symbol("keyboard"))
-        menu.addItem(action("Show Emoji & Symbols", #selector(showEmojiAndSymbols)).symbol("face.smiling"))
-        menu.addItem(.separator())
-
-        if !Accessibility.isTrusted {
-            menu.addItem(action("Grant Accessibility Access…", #selector(grantAccessibility)).symbol("accessibility"))
-            menu.addItem(.separator())
-        }
-
         let updates = NSMenuItem(title: "Check for Updates…", action: #selector(Updater.checkForUpdates(_:)), keyEquivalent: "")
         updates.target = Updater.shared
         updates.symbol("arrow.triangle.2.circlepath")
@@ -112,18 +101,41 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
             .symbol("power"))
     }
 
+    /// Switching ▸ how and when KeyFlag changes the layout for you, then the flash that marks each change.
+    private func switchingMenu() -> NSMenuItem {
+        let menu = NSMenu()
+        menu.addItem(toggle("Remember Layout for Each App", settings.rememberLayoutPerApp, #selector(toggleRememberPerApp))
+            .symbol("macwindow.on.rectangle")
+            .tip("Switches to the layout you last used in an app when it comes to the front. "
+                + "Turn off \u{201C}Automatically switch to a document's input source\u{201D} in Keyboard Settings so the two don't compete."))
+        menu.addItem(passwordLayoutMenu())
+        menu.addItem(action("Layout Shortcuts…", #selector(showLayoutShortcuts))
+            .symbol("command")
+            .tip("Global shortcuts and modifier taps (such as right ⇧ on its own) that switch to a layout or back to the previous one."))
+        menu.addItem(.separator())
+        menu.addItem(toggle("Flash on Layout Change", settings.flashOnLayoutChange, #selector(toggleFlash))
+            .symbol("rectangle.inset.filled")
+            .tip("Shows a large flag and the layout's name in the middle of the screen for a moment after each switch."))
+
+        let parent = NSMenuItem(title: "Switching", action: nil, keyEquivalent: "")
+        parent.submenu = menu
+        return parent.symbol("arrow.left.arrow.right")
+    }
+
     /// Indicator ▸ where the indicator shows, then how it behaves and looks.
     private func indicatorMenu() -> NSMenuItem {
         let trusted = Accessibility.isTrusted
         let needsAccess = trusted ? "" : " Needs Accessibility access."
         let menu = NSMenu()
+        menu.autoenablesItems = false // keeps Fix Translucent Indicator greyed out when it can't apply
         menu.addItem(toggle("Next to Pointer", settings.showCursorIndicator, #selector(toggleShowCursorIndicator))
-            .symbol("cursorarrow.rays")
+            .symbol("cursorarrow")
             .tip("Shows the current layout next to the pointer whenever it's over a text field." + needsAccess))
         menu.addItem(toggle("At Text Caret", settings.showIndicatorAtCaret, #selector(toggleShowAtCaret))
             .symbol("character.cursor.ibeam")
             .tip("Shows the current layout beside the text caret when you click into a text field or switch layouts, until you click elsewhere or focus moves. Follows Hide While Typing: with it off, typing into a field shows it too. "
                 + "Some apps don't report where their caret is." + needsAccess))
+        menu.addItem(excludedAppsMenu.makeItem())
         menu.addItem(.separator())
         menu.addItem(toggle("Hide While Typing", settings.hideIndicatorWhileTyping, #selector(toggleHideWhileTyping))
             .symbol("eye.slash")
@@ -134,30 +146,51 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
             .tip("Adds ⇪ to the indicator and the menu bar icon while Caps Lock is on."))
         menu.addItem(toggle("Reduce Size", settings.reduceIndicatorSize, #selector(toggleReduceSize))
             .symbol("arrow.down.right.and.arrow.up.left"))
-        menu.addItem(submenu(
+        // Flags are never tinted, so this only does something while an input source shows
+        // macOS's own icon.
+        let tintApplies = InputSource.selectableKeyboardSources().contains {
+            InputSourceIcon.showsSystemIcon($0, style: settings.flagStyle)
+        }
+        let tint = submenu(
             "Fix Translucent Indicator",
             options: IndicatorTint.allCases.map { ($0.title, $0.rawValue) },
             selected: settings.indicatorTint.rawValue,
             action: #selector(selectTint(_:))
         ).symbol("circle.lefthalf.filled")
-            .tip("Some input sources have see-through icons that are hard to see next to the pointer. Pick a color to fill them."))
+            .tip("macOS's own icons for layouts and input methods are see-through and can be hard to see next to the pointer. Pick a color to fill them."
+                + (tintApplies ? "" : " Every input source shows a flag, and flags keep their own colors."))
+        tint.isEnabled = tintApplies
+        menu.addItem(tint)
 
         let parent = NSMenuItem(title: "Indicator", action: nil, keyEquivalent: "")
         parent.submenu = menu
         return parent.symbol("cursorarrow.rays")
     }
 
-    /// Layouts → (Automatic, macOS Icon, every country). The country lists are long, so
-    /// each is filled only when opened.
-    private func layoutFlagsMenu() -> NSMenuItem {
-        let parent = NSMenuItem(title: "Flag for Each Layout", action: nil, keyEquivalent: "")
-        let menu = NSMenu()
+    /// Flags ▸ the style, then under a header each layout ▸ (Automatic, macOS Icon, every
+    /// country). The country lists are long, so each is filled only when opened. The layouts sit
+    /// right in this menu rather than in a submenu of their own, to keep the lists three levels deep.
+    private func flagsMenu() -> NSMenuItem {
+        let parent = submenu(
+            "Flags",
+            options: FlagStyle.allCases.map { ($0.title, $0.rawValue) },
+            selected: settings.flagStyle.rawValue,
+            action: #selector(selectFlagStyle(_:))
+        )
+        guard let menu = parent.submenu else { return parent }
+        menu.addItem(.separator())
+        let header = NSMenuItem.header("Flag for Each Layout")
+        header.toolTip = "Pick the flag a layout shows, e.g. the British flag for U.S. English, or keep macOS's icon for it."
+        menu.addItem(header)
+
         flagChoiceMenus.removeAll()
         let overrides = settings.flagOverrides
         for source in InputSource.selectableKeyboardSources() {
             let item = NSMenuItem(title: source.localizedName, action: nil, keyEquivalent: "")
             item.image = InputSourceIcon.image(for: source, style: settings.flagStyle, height: 16)
+            item.indentationLevel = 1
             if overrides[source.id] != nil { item.state = .mixed } // marks a custom choice
+            item.toolTip = header.toolTip
             let choices = FlagChoiceMenu(source: source, settings: settings)
             flagChoiceMenus.append(choices)
             let submenu = NSMenu()
@@ -165,11 +198,34 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
             item.submenu = submenu
             menu.addItem(item)
         }
+        return parent.symbol("flag")
+            .tip("Flags for keyboard layouts. Input methods keep their own icons.")
+    }
+
+    /// Layout in Password Fields ▸ Don't Switch, then the Latin keyboard layouts.
+    private func passwordLayoutMenu() -> NSMenuItem {
+        let parent = NSMenuItem(title: "Layout in Password Fields", action: nil, keyEquivalent: "")
+        let menu = NSMenu()
+        let chosen = settings.passwordLayoutID
+        let off = toggle("Don't Switch", chosen == nil, #selector(selectPasswordLayout(_:)))
+        menu.addItem(off)
+        menu.addItem(.separator())
+        for source in InputSource.selectableKeyboardSources() where source.isKeyboardLayout && source.isASCIICapable {
+            let item = toggle(source.localizedName, source.id == chosen, #selector(selectPasswordLayout(_:)))
+            item.representedObject = source.id
+            item.image = InputSourceIcon.image(for: source, style: settings.flagStyle, height: 16)
+            menu.addItem(item)
+        }
         parent.submenu = menu
-        return parent
+        parent.state = chosen == nil ? .off : .on
+        return parent.symbol("key")
+            .tip("Switches to this layout while a password field has focus and back afterwards, so passwords are typed the same everywhere."
+                + (Accessibility.isTrusted ? "" : " Needs Accessibility access."))
     }
 
     private var flagChoiceMenus: [FlagChoiceMenu] = []
+    private lazy var shortcutsWindow = LayoutShortcutsWindow(settings: settings)
+    private lazy var excludedAppsMenu = ExcludedAppsMenu(settings: settings)
 
     private func action(_ title: String, _ selector: Selector) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: selector, keyEquivalent: "")
@@ -201,6 +257,12 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         guard let id = sender.representedObject as? String else { return }
         InputSource.withID(id)?.select()
     }
+
+    @objc private func selectPasswordLayout(_ sender: NSMenuItem) {
+        settings.passwordLayoutID = sender.representedObject as? String
+    }
+
+    @objc private func showLayoutShortcuts() { shortcutsWindow.show() }
 
     @objc private func toggleShowCursorIndicator() { settings.showCursorIndicator.toggle() }
     @objc private func toggleShowAtCaret() { settings.showIndicatorAtCaret.toggle() }
@@ -246,6 +308,14 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
 }
 
 private extension NSMenuItem {
+    /// A section title: a disabled item at full size, with the items under it indented. Not
+    /// macOS 14's `sectionHeader`, whose small text is too easy to miss in the long flag lists.
+    static func header(_ title: String) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.isEnabled = false
+        return item
+    }
+
     /// Sets an SF Symbol as the item's image; on systems that lack the symbol the item just has no image.
     @discardableResult
     func symbol(_ name: String) -> NSMenuItem {
@@ -291,9 +361,7 @@ private final class FlagChoiceMenu: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         for group in SpecialFlag.Group.allCases {
-            let header = NSMenuItem(title: group.rawValue, action: nil, keyEquivalent: "")
-            header.isEnabled = false
-            menu.addItem(header)
+            menu.addItem(.header(group.rawValue))
             for flag in SpecialFlag.inGroup(group) {
                 let entry = item(flag.name, value: flag.code, selected: chosen == flag.code)
                 entry.image = FlagArt.image(countryCode: flag.code, style: style)
@@ -303,9 +371,7 @@ private final class FlagChoiceMenu: NSObject, NSMenuDelegate {
             menu.addItem(.separator())
         }
 
-        let countriesHeader = NSMenuItem(title: "Countries", action: nil, keyEquivalent: "")
-        countriesHeader.isEnabled = false
-        menu.addItem(countriesHeader)
+        menu.addItem(.header("Countries"))
         for (code, name) in FlagMapping.selectableCountries() {
             let country = item(name, value: code, selected: chosen == code)
             country.image = FlagArt.image(countryCode: code, style: style)

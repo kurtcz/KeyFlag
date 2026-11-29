@@ -18,6 +18,15 @@ struct SettingsTests {
         settings = Settings(defaults: defaults, notificationCenter: center)
     }
 
+    @Test func tintKeepsStoredValuesAndDropsGray() {
+        #expect(IndicatorTint.allCases.map(\.title) == ["Disabled", "Red", "Amber", "Green", "Blue"])
+        #expect(IndicatorTint.allCases.map(\.rawValue) == [0, 2, 5, 3, 4])
+        defaults.set(1, forKey: "indicatorTint") // the removed Gray
+        #expect(settings.indicatorTint == .disabled)
+        defaults.set(2, forKey: "indicatorTint")
+        #expect(settings.indicatorTint == .red)
+    }
+
     @Test func defaultValues() {
         #expect(settings.statusbarIconMode == .inputSource)
         #expect(settings.indicatorTint == .disabled)

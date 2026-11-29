@@ -89,10 +89,11 @@ public enum FlagMapping {
 /// ("GB-WLS"), otherwise a descriptive one ("HIST-USSR"). None is two letters, so they can't
 /// clash with a country.
 public struct SpecialFlag: Equatable, Sendable {
+    /// In menu order: today's regions, then back in time.
     public enum Group: String, CaseIterable, Sendable {
         case regional = "Regional"
-        case monarchy = "Old Monarchies"
         case historical = "Historical"
+        case monarchy = "Old Monarchies"
     }
 
     public let code: String
@@ -161,7 +162,16 @@ public struct SpecialFlag: Equatable, Sendable {
         all.first { $0.code == code }
     }
 
+    /// The flags of a group in menu order. Regional flags keep the order of `all` (the UK's
+    /// nations first, then roughly west to east); the others are alphabetical, with monarchies
+    /// sorted by country, so the Kingdom of Bavaria comes under B.
     public static func inGroup(_ group: Group) -> [SpecialFlag] {
-        all.filter { $0.group == group }
+        let flags = all.filter { $0.group == group }
+        guard group != .regional else { return flags }
+        return flags.sorted { $0.sortName.localizedStandardCompare($1.sortName) == .orderedAscending }
+    }
+
+    var sortName: String {
+        name.hasPrefix("Kingdom of ") ? String(name.dropFirst("Kingdom of ".count)) : name
     }
 }

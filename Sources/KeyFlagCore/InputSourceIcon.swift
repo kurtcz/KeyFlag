@@ -26,6 +26,13 @@ public enum InputSourceIcon {
         return frames
     }
 
+    /// Whether `source` shows macOS's own icon rather than a flag: with Flags ▸ Off, for input
+    /// methods, and for layouts set to macOS Icon or without a country. Uses the cached 16 pt
+    /// frames the menu draws anyway.
+    public static func showsSystemIcon(_ source: InputSource, style: FlagStyle) -> Bool {
+        flagFrames(for: source, style: style, height: 16) == nil
+    }
+
     /// The country whose flag stands for `source`: the user's choice for it if any, else
     /// the one `FlagMapping` picks.
     public static func countryCode(for source: InputSource) -> String? {
