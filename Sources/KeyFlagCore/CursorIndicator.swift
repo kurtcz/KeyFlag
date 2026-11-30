@@ -14,11 +14,11 @@ public final class CursorIndicator {
     public var anchor: Anchor = .pointer
 
     private let settings: Settings
-    private lazy var imageView = NSImageView()
+    private lazy var flagView = FrameLayerView()
     private lazy var window = makeWindow()
     private var isShown = false
     private lazy var animator = FlagAnimator { [weak self] image in
-        self?.imageView.image = image
+        self?.flagView.show(image)
     }
 
     /// The current cursor's size and hot spot, re-read at most every `cursorRefreshInterval`
@@ -50,7 +50,7 @@ public final class CursorIndicator {
         }
         window.setContentSize(frames[0].size)
         // Only animate while visible; setVisible(true) calls this again.
-        if isShown { animator.show(frames) } else { imageView.image = frames[0] }
+        if isShown { animator.show(frames) } else { flagView.show(frames[0]) }
         updatePosition()
     }
 
@@ -112,8 +112,7 @@ public final class CursorIndicator {
         panel.level = .screenSaver
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         panel.alphaValue = 0
-        imageView.imageScaling = .scaleProportionallyUpOrDown
-        panel.contentView = imageView
+        panel.contentView = flagView
         return panel
     }
 }

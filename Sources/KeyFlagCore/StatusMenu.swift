@@ -10,8 +10,10 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     private let settings: Settings
     private var statusItem: NSStatusItem?
     private var observers: [NSObjectProtocol] = []
+    /// Draws the waving flag over the button, which holds an empty image of the same size.
+    private let flagView = FrameLayerView()
     private lazy var animator = FlagAnimator { [weak self] image in
-        self?.statusItem?.button?.image = image
+        self?.flagView.show(image)
     }
 
     public init(settings: Settings) {
@@ -45,9 +47,25 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         if settings.showCapsLockState && CapsLockMonitor.shared.isOn {
             frames = InputSourceIcon.addingCapsLockBadge(frames)
         }
-        animator.show(frames)
         button.title = mode == .inputSourceWithName ? " \(source.localizedName)" : ""
         button.imagePosition = .imageLeading
+        if frames.count > 1 {
+            // A placeholder keeps the button's size and title spacing.
+            button.image = NSImage(size: frames[0].size)
+            if flagView.superview !== button {
+                button.addSubview(flagView)
+                flagView.autoresizingMask = [.maxXMargin, .minYMargin, .maxYMargin]
+            }
+            button.layoutSubtreeIfNeeded()
+            flagView.frame = button.cell?.imageRect(forBounds: button.bounds)
+                ?? NSRect(origin: .zero, size: frames[0].size)
+            flagView.isHidden = false
+            animator.show(frames)
+        } else {
+            animator.stop()
+            flagView.isHidden = true
+            button.image = frames[0]
+        }
     }
 
     // MARK: - Menu
