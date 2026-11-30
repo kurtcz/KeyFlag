@@ -13,7 +13,7 @@ It may also optionally show the flag next to the caret or pointer whenever it's 
 
 Prefer something else? The **Flags** menu also offers emoji flags, waving flags, coats of arms, or macOS's own icons.
 
-> **Status:** 0.2.0. See [hypothetical features](#hypothetical-features) for ideas that may come later.
+> **Status:** 0.2.1. See [hypothetical features](#hypothetical-features) for ideas that may come later.
 
 ## Install
 
