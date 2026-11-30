@@ -30,7 +30,7 @@ KeyFlag's bundled flags (`Resources/Flags`) and coats of arms (`Resources/CoatsO
 | GI | [Flag of Gibraltar.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Gibraltar.svg) | Created on behalf of Isabella I of Castile in 1502; this version uploaded by Denelson83 (talk · contribs) | Public domain |
 | GS | [Flag of South Georgia and the South Sandwich Islands.svg](https://commons.wikimedia.org/wiki/File:Flag_of_South_Georgia_and_the_South_Sandwich_Islands.svg) | unknown | CC0 |
 | HIST-AUSTRIA-HUNGARY | [Ensign of Austro-Hungarian civil fleet (1869-1918).svg](https://commons.wikimedia.org/wiki/File:Ensign_of_Austro-Hungarian_civil_fleet_(1869-1918).svg) | Vectorization: Sgt_bilko / Original: Željko Heimer | Public domain |
-| HIST-FRANCE-KINGDOM | [Royal Standard of the King of France.svg](https://commons.wikimedia.org/wiki/File:Royal_Standard_of_the_King_of_France.svg) | Sodacan | CC BY-SA 3.0 |
+| HIST-FRANCE-KINGDOM | [Royal flag of France.svg](https://commons.wikimedia.org/wiki/File:Royal_flag_of_France.svg) | Oren neu dag (talk) | CC BY-SA 3.0 |
 | HIST-GDR | [Flag of East Germany.svg](https://commons.wikimedia.org/wiki/File:Flag_of_East_Germany.svg) | Flaggenentwurf: unbekannt diese Datei: Jwnabd | Public domain |
 | HIST-GREECE-KINGDOM | [Flag of Greece (1822-1978).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Greece_(1822-1978).svg) | (of code) User:Makaristos | Public domain |
 | HIST-HRE | [Banner of the Holy Roman Emperor without haloes (1400-1806).svg](https://commons.wikimedia.org/wiki/File:Banner_of_the_Holy_Roman_Emperor_without_haloes_(1400-1806).svg) | David Liuzzo, eagle by N3MO (re-uploaded by Dragovit) | CC BY-SA 3.0 |
