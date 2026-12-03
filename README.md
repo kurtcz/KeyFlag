@@ -2,6 +2,8 @@
 
 **Brings back the keyboard layout flags from classic Mac OS X.**
 
+<a href="https://macnative.io/apps/keyflag?utm_source=macnative-badge&utm_medium=referral" target="_blank" rel="noopener"><img src="https://macnative.io/badge?kind=listed&theme=default&slug=keyflag&small=1&rounded=1" alt="Listed on MacNative" width="168" height="44" /></a>
+
 | Waving | Coat of Arms |
 |---|---|
 | <img src="Screenshots/waving-menubar.gif" width="380" alt="A waving Czech flag in the menu bar"> | <img src="Screenshots/coat-of-arms-menubar.png" width="380" alt="The Czech coat of arms in the menu bar"> |
