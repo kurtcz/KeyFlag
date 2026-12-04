@@ -2,17 +2,24 @@ import AppKit
 import Carbon
 
 /// A key with modifiers, used as a global shortcut. Modifiers are Cocoa flags limited to
-/// ⌃ ⌥ ⇧ ⌘.
+/// ⌃ ⌥ ⇧ ⌘ and 🌐 (`.function`). Shortcuts with 🌐 can't go through Carbon hot keys, which
+/// don't know the key; `GlobeKeySwitcher` catches them with its event tap.
 public struct Shortcut: Equatable, Hashable, Sendable {
     public let keyCode: UInt16
     public let modifiers: NSEvent.ModifierFlags
 
-    public static let relevantModifiers: NSEvent.ModifierFlags = [.control, .option, .shift, .command]
+    public static let relevantModifiers: NSEvent.ModifierFlags = [.control, .option, .shift, .command, .function]
 
     public init(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) {
         self.keyCode = keyCode
-        self.modifiers = modifiers.intersection(Self.relevantModifiers)
+        var modifiers = modifiers.intersection(Self.relevantModifiers)
+        // These keys report 🌐 whether or not it's held, so it can't be part of their shortcut.
+        if Self.keysReportingGlobe.contains(keyCode) { modifiers.remove(.function) }
+        self.modifiers = modifiers
     }
+
+    /// Whether the shortcut uses 🌐, so the event tap handles it instead of a Carbon hot key.
+    public var usesGlobe: Bool { modifiers.contains(.function) }
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(keyCode)
@@ -33,11 +40,28 @@ public struct Shortcut: Equatable, Hashable, Sendable {
 
     // MARK: - Validity
 
-    /// Function keys work on their own; anything else needs ⌃, ⌥ or ⌘ (⇧ alone would take
-    /// over capital letters).
+    /// Function keys work on their own; anything else needs ⌃, ⌥, ⌘ or 🌐 (⇧ alone would take
+    /// over capital letters). 🌐 with a letter macOS uses itself, such as 🌐F, isn't allowed.
     public var isValid: Bool {
+        if usesGlobe { return !Self.isReservedGlobeKey(Self.keyName(keyCode)) }
         if Self.functionKeyCodes.contains(keyCode) { return true }
         return !modifiers.intersection([.control, .option, .command]).isEmpty
+    }
+
+    /// Keys whose events carry the 🌐 flag even without 🌐: arrows, F-keys, Home, End, Page
+    /// Up/Down, Forward Delete and Help. macOS also uses 🌐 with most of them (🌐← is Home).
+    nonisolated static let keysReportingGlobe: Set<UInt16> = functionKeyCodes.union([
+        UInt16(kVK_LeftArrow), UInt16(kVK_RightArrow), UInt16(kVK_UpArrow), UInt16(kVK_DownArrow),
+        UInt16(kVK_Home), UInt16(kVK_End), UInt16(kVK_PageUp), UInt16(kVK_PageDown),
+        UInt16(kVK_ForwardDelete), UInt16(kVK_Help),
+    ])
+
+    /// Letters macOS uses with 🌐 (with or without other modifiers): 🌐A Dock (⇧🌐A Apps),
+    /// 🌐C Control Center, 🌐D Dictation, 🌐E Emoji & Symbols, 🌐F full screen, 🌐H desktop,
+    /// 🌐M menu bar, 🌐N Notification Center, 🌐Q Quick Note. Matched by the letter the key types,
+    /// as macOS does, so it holds on AZERTY and QWERTZ too. 🌐⌫ (forward delete) is also taken.
+    nonisolated static func isReservedGlobeKey(_ keyName: String) -> Bool {
+        ["A", "C", "D", "E", "F", "H", "M", "N", "Q", "⌫"].contains(keyName)
     }
 
     nonisolated static let functionKeyCodes: Set<UInt16> = [
@@ -49,13 +73,14 @@ public struct Shortcut: Equatable, Hashable, Sendable {
 
     // MARK: - Display
 
-    /// "⌃⌥1", "⌘F5": modifiers in the order macOS menus use, then the key.
+    /// "⌃⌥1", "⌘F5", "🌐1": modifiers in the order macOS menus use, then the key.
     public var displayString: String {
         Self.modifierSymbols(modifiers) + Self.keyName(keyCode)
     }
 
     nonisolated static func modifierSymbols(_ modifiers: NSEvent.ModifierFlags) -> String {
         var result = ""
+        if modifiers.contains(.function) { result += "🌐" }
         if modifiers.contains(.control) { result += "⌃" }
         if modifiers.contains(.option) { result += "⌥" }
         if modifiers.contains(.shift) { result += "⇧" }

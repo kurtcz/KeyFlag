@@ -143,3 +143,92 @@ struct SwitchingSettingsTests {
         #expect(settings.passwordLayoutID == nil)
     }
 }
+
+struct GlobeShortcutTests {
+    @Test func globeIsKeptAsAModifier() {
+        let shortcut = Shortcut(keyCode: UInt16(kVK_ANSI_1), modifiers: [.function])
+        #expect(shortcut.usesGlobe)
+        #expect(shortcut.isValid)
+        #expect(shortcut.displayString == "🌐1")
+        #expect(Shortcut(plist: shortcut.plist) == shortcut)
+        #expect(Shortcut(keyCode: UInt16(kVK_ANSI_1), modifiers: [.function, .option]).displayString == "🌐⌥1")
+    }
+
+    @Test func keysThatAlwaysReportGlobeDropIt() {
+        let f5 = Shortcut(keyCode: UInt16(kVK_F5), modifiers: [.function])
+        #expect(!f5.usesGlobe)
+        #expect(f5 == Shortcut(keyCode: UInt16(kVK_F5), modifiers: []))
+        let left = Shortcut(keyCode: UInt16(kVK_LeftArrow), modifiers: [.function, .option])
+        #expect(left.modifiers == [.option])
+    }
+
+    @Test func keysMacOSUsesWithGlobeAreRefused() {
+        for name in ["A", "C", "D", "E", "F", "H", "M", "N", "Q", "⌫"] {
+            #expect(Shortcut.isReservedGlobeKey(name))
+        }
+        for name in ["1", "0", "B", "Z", "Space"] {
+            #expect(!Shortcut.isReservedGlobeKey(name))
+        }
+        #expect(!Shortcut(keyCode: UInt16(kVK_Delete), modifiers: [.function]).isValid)
+    }
+}
+
+struct GlobeKeyDetectorTests {
+    let globe = GlobeKeyDetector.keyCode
+    let f: Int64 = 3
+
+    @Test func pressOnItsOwnSwitches() {
+        var detector = GlobeKeyDetector()
+        #expect(detector.keyDown(keyCode: globe, isRepeat: false) == .swallow)
+        #expect(detector.keyUp(keyCode: globe) == .swallowAndSwitch)
+    }
+
+    @Test func holdWithRepeatsSwitchesOnce() {
+        var detector = GlobeKeyDetector()
+        _ = detector.keyDown(keyCode: globe, isRepeat: false)
+        #expect(detector.keyDown(keyCode: globe, isRepeat: true) == .swallow)
+        #expect(detector.keyDown(keyCode: globe, isRepeat: true) == .swallow)
+        #expect(detector.keyUp(keyCode: globe) == .swallowAndSwitch)
+    }
+
+    @Test func withAnotherKeyIsAShortcut() {
+        var detector = GlobeKeyDetector()
+        _ = detector.keyDown(keyCode: globe, isRepeat: false)
+        #expect(detector.keyDown(keyCode: f, isRepeat: false) == .pass)
+        #expect(detector.keyUp(keyCode: f) == .pass)
+        #expect(detector.keyUp(keyCode: globe) == .swallow)
+        // The next press on its own switches again.
+        _ = detector.keyDown(keyCode: globe, isRepeat: false)
+        #expect(detector.keyUp(keyCode: globe) == .swallowAndSwitch)
+    }
+
+    @Test func otherKeysPassThrough() {
+        var detector = GlobeKeyDetector()
+        #expect(detector.keyDown(keyCode: f, isRepeat: false) == .pass)
+        #expect(detector.keyUp(keyCode: f) == .pass)
+    }
+
+    @Test func releaseWithoutPressDoesNotSwitch() {
+        var detector = GlobeKeyDetector()
+        #expect(detector.keyUp(keyCode: globe) == .swallow)
+    }
+
+    @Test func handlesGlobeOnlyWhenItChangesInputSource() {
+        #expect(GlobeKeySwitcher.globeChangesInputSource(usageType: 1, layoutCount: 2))
+        #expect(GlobeKeySwitcher.globeChangesInputSource(usageType: nil, layoutCount: 2))
+        #expect(!GlobeKeySwitcher.globeChangesInputSource(usageType: 0, layoutCount: 2))
+        #expect(!GlobeKeySwitcher.globeChangesInputSource(usageType: 2, layoutCount: 2))
+        #expect(!GlobeKeySwitcher.globeChangesInputSource(usageType: 3, layoutCount: 2))
+        #expect(!GlobeKeySwitcher.globeChangesInputSource(usageType: 1, layoutCount: 1))
+        #expect(GlobeKeySwitcher.globeSetToChangeInputSource(nil))
+        #expect(!GlobeKeySwitcher.globeSetToChangeInputSource(2))
+    }
+
+    @Test func nextCyclesAndWraps() {
+        let ids = ["a", "b", "c"]
+        #expect(GlobeKeySwitcher.nextID(after: "a", in: ids) == "b")
+        #expect(GlobeKeySwitcher.nextID(after: "c", in: ids) == "a")
+        #expect(GlobeKeySwitcher.nextID(after: "x", in: ids) == "a")
+        #expect(GlobeKeySwitcher.nextID(after: "a", in: ["a"]) == nil)
+    }
+}

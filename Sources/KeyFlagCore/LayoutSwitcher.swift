@@ -137,9 +137,16 @@ public final class LayoutSwitcher {
     private func registerShortcuts() {
         HotKeyCenter.shared.unregisterAll()
         registeredShortcuts = isSuspended ? [:] : settings.layoutShortcuts
-        for (target, shortcut) in registeredShortcuts {
+        for (target, shortcut) in registeredShortcuts where !shortcut.usesGlobe {
             HotKeyCenter.shared.register(shortcut) { [weak self] in self?.switchTo(target) }
         }
+    }
+
+    /// The target of a registered 🌐 shortcut, which `GlobeKeySwitcher` catches itself; nil
+    /// while a shortcut is being recorded, so 🌐1 is recorded instead of switching.
+    func globeShortcutTarget(for shortcut: Shortcut) -> String? {
+        guard shortcut.usesGlobe else { return nil }
+        return registeredShortcuts.first { $0.value == shortcut }?.key
     }
 
     private func layoutChanged() {

@@ -98,9 +98,10 @@ final class LayoutShortcutsWindow: NSObject, NSWindowDelegate {
         grid.column(at: 1).width = 150
 
         let note = NSTextField(wrappingLabelWithString:
-            "Shortcuts work in every app. Function keys work alone; other keys need ⌃, ⌥ or ⌘. "
+            "Shortcuts work in every app. Function keys work alone; other keys need ⌃, ⌥, ⌘ or 🌐. "
+            + "🌐 with a key macOS already uses, such as 🌐F or 🌐E, isn't allowed. "
             + "A tapped modifier switches when you press and release it on its own, quickly; it still works as usual in shortcuts. "
-            + "Tapping needs Accessibility access. Caps Lock can switch too: see Input Sources in Keyboard Settings.")
+            + "🌐 shortcuts and tapping need Accessibility access. Caps Lock can switch too: see Input Sources in Keyboard Settings.")
         note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         note.textColor = .secondaryLabelColor
         note.preferredMaxLayoutWidth = 440

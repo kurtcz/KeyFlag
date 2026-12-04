@@ -91,6 +91,7 @@ All logic is in the `KeyFlagCore` library so it can be tested; `Sources/KeyFlag/
 | `AboutWindow.swift` | About window |
 | `ExcludedApps.swift` | Indicator ▸ Hide in Apps: the list of apps and its menu |
 | `PasswordFieldSwitcher.swift` | Switches to a set layout while a password field has focus, and back |
+| `GlobeKeySwitcher.swift` | Switching ▸ Replace macOS 🌐 Popup: an event tap that keeps the 🌐 key (key code 179) from macOS and switches to the next layout itself; the same tap catches 🌐 layout shortcuts, which Carbon hot keys can't register |
 | `LayoutSwitcher.swift` | What a shortcut or modifier tap switches to, and the modifier taps |
 | `Shortcut.swift` | Global hot keys (Carbon `RegisterEventHotKey`) |
 | `LayoutShortcutsWindow.swift` | The Layout Shortcuts… window and its shortcut recorders |
@@ -143,6 +144,8 @@ What's done, with the details that matter when changing it:
 - [x] **Indicator ▸ Hide in Apps**: neither indicator shows in the apps listed there, such as terminals, whose whole window is one text area. Add the frontmost app with one click, every installed terminal with **Add Terminals**, or any app with **Add App…**
 - [x] **Switching ▸ Layout Shortcuts…**: a global shortcut for each layout and for **Previous Layout** (back to the layout used before the current one), and a modifier key to tap on its own for each (left or right ⇧, ⌃, ⌥ or ⌘). Shortcuts use Carbon hot keys; taps need Accessibility access and are ignored while a password field has focus. Caps Lock switching is left to macOS's own Input Sources setting
 - [x] **Switching ▸ Layout in Password Fields** (off by default): switches to a chosen Latin layout while a password field has focus and back afterwards. Remember Layout for Each App and Previous Layout ignore the temporary switch
+- [x] **Switching ▸ Replace macOS 🌐 Popup** (off by default, below Flash on Layout Change; greyed out without Flash, while 🌐 isn't set to Change Input Source, or with fewer than two layouts; it keeps its tick and works again once all three hold): KeyFlag takes the 🌐 key over and switches to the next layout (in its menu's order) with TISSelectInputSource, which shows no system popup. macOS's own 🌐 switch shows its TextInputSwitcher popup in Chrome always and elsewhere when no text field has focus; a TIS switch doesn't (tested on macOS 26.6). 🌐 pressed with another key (🌐F, 🌐 + arrows) passes through. Stands aside unless `AppleFnUsageType` in `com.apple.HIToolbox` is 1 (Change Input Source; 0 Do Nothing, 2 Emoji & Symbols, 3 Dictation) or unset, and at least two layouts are enabled. Needs Accessibility access for the event tap
+- [x] 🌐 layout shortcuts (🌐1 and the like) in **Layout Shortcuts…**: stored with `.function`, caught by `GlobeKeySwitcher`'s event tap instead of a Carbon hot key. Keys that report 🌐 without it (arrows, F-keys, Home/End, Page Up/Down, Forward Delete, Help) drop it; letters macOS uses with 🌐 (A C D E F H M N Q, by the letter typed) and 🌐⌫ are refused
 
 ## To do
 

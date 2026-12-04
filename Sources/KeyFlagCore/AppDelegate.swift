@@ -14,6 +14,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var perAppLayoutSwitcher = PerAppLayoutSwitcher(settings: settings)
     private lazy var layoutSwitcher = LayoutSwitcher(settings: settings)
     private lazy var passwordFieldSwitcher = PasswordFieldSwitcher(settings: settings)
+    private lazy var globeKeySwitcher = GlobeKeySwitcher(settings: settings)
 
     override public init() {
         super.init()
@@ -30,6 +31,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         perAppLayoutSwitcher.start()
         layoutSwitcher.start()
         passwordFieldSwitcher.start()
+        globeKeySwitcher.start()
         UnsupportedInputSourceWarning.checkCurrent(settings: settings)
         if !Accessibility.isTrusted {
             Accessibility.requestTrust()

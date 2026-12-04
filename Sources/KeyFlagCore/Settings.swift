@@ -100,6 +100,7 @@ public final class Settings {
         case layoutShortcuts
         case modifierTaps
         case passwordLayoutID
+        case replaceGlobePopup
     }
 
 
@@ -188,6 +189,13 @@ public final class Settings {
     public var flashOnLayoutChange: Bool {
         get { bool(.flashOnLayoutChange, default: false) }
         set { store(newValue, .flashOnLayoutChange) }
+    }
+
+    /// Switch layouts on a press of 🌐 ourselves, so the flash shows instead of macOS's own input
+    /// source popup. Only takes effect while `flashOnLayoutChange` is on.
+    public var replaceGlobePopup: Bool {
+        get { bool(.replaceGlobePopup, default: false) }
+        set { store(newValue, .replaceGlobePopup) }
     }
 
     /// Input source ID → ISO country code (or `FlagMapping.systemIconOverride`) chosen by the user,

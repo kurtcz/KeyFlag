@@ -55,8 +55,9 @@ Hover over a menu item to see a tooltip explaining what it does.
 
 - **Remember Layout for Each App** (off by default): when an app comes to the front, KeyFlag switches to the layout you last used in it. Turn off *Automatically switch to a document's input source* in Keyboard Settings so the two don't compete.
 - **Layout in Password Fields** (off by default): switches to a Latin layout of your choice while a password field has focus, and back afterwards, so a Czech, French or German layout doesn't turn the digits of a password into ě, é or ü.
-- **Layout Shortcuts…**: a keyboard shortcut for each layout and for **Previous Layout** (back to the one you used before), or a modifier key to tap on its own, such as right ⇧. Taps are ignored while a password field has focus. To switch with Caps Lock, use macOS's own setting in Keyboard Settings → Input Sources.
+- **Layout Shortcuts…**: a keyboard shortcut for each layout and for **Previous Layout** (back to the one you used before), or a modifier key to tap on its own, such as right ⇧. Shortcuts can use ⌃, ⌥, ⌘ or 🌐, such as 🌐1; 🌐 with a key macOS already uses, such as 🌐F or 🌐E, isn't allowed, and 🌐 shortcuts need Accessibility access. Taps are ignored while a password field has focus. To switch with Caps Lock, use macOS's own setting in Keyboard Settings → Input Sources.
 - **Flash on Layout Change** (off by default): a large flag and the layout's name in the middle of the screen for a moment after each switch.
+- **Replace macOS 🌐 Popup** (off by default; needs **Flash on Layout Change**): when you press 🌐, KeyFlag switches to the next layout itself, so you see its flash instead of macOS's popup with the layout's name. macOS shows that popup when it switches: in Chrome always, elsewhere when no text field has focus. 🌐 with another key, such as 🌐F for full screen, still works. It works only while *Press 🌐 key to* is set to *Change Input Source* in Keyboard Settings; with any other choice, such as emoji or dictation, 🌐 keeps doing that. It's greyed out, and 🌐 goes back to macOS, while Flash on Layout Change is off, while 🌐 is set to anything else, or with only one layout.
 
 ### Indicator
 

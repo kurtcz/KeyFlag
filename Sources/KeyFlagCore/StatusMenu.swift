@@ -119,9 +119,11 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
             .symbol("power"))
     }
 
-    /// Switching ▸ how and when KeyFlag changes the layout for you, then the flash that marks each change.
+    /// Switching ▸ how and when KeyFlag changes the layout for you, then the flash that marks each change
+    /// and the 🌐 switch that relies on it.
     private func switchingMenu() -> NSMenuItem {
         let menu = NSMenu()
+        menu.autoenablesItems = false // keeps Replace macOS 🌐 Popup greyed out while it can't apply
         menu.addItem(toggle("Remember Layout for Each App", settings.rememberLayoutPerApp, #selector(toggleRememberPerApp))
             .symbol("macwindow.on.rectangle")
             .tip("Switches to the layout you last used in an app when it comes to the front. "
@@ -134,6 +136,20 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(toggle("Flash on Layout Change", settings.flashOnLayoutChange, #selector(toggleFlash))
             .symbol("rectangle.inset.filled")
             .tip("Shows a large flag and the layout's name in the middle of the screen for a moment after each switch."))
+        let globeSetUp = GlobeKeySwitcher.globeSetToChangeInputSource(GlobeKeySwitcher.globeUsageType())
+        let enoughLayouts = InputSource.selectableKeyboardSources().count > 1
+        let replaceGlobePopup = toggle("Replace macOS 🌐 Popup", settings.replaceGlobePopup, #selector(toggleReplaceGlobePopup))
+            .symbol("globe")
+            .tip("When you press 🌐, KeyFlag switches to the next layout itself, so you see its flash instead of macOS's popup with the layout's name. "
+                + "🌐 with another key, such as 🌐F, still works."
+                + (settings.flashOnLayoutChange ? "" : " Needs Flash on Layout Change.")
+                + (globeSetUp ? "" : " Needs \u{201C}Press 🌐 key to\u{201D} set to Change Input Source in Keyboard Settings.")
+                + (enoughLayouts ? "" : " Needs at least two layouts.")
+                + (Accessibility.isTrusted ? "" : " Needs Accessibility access."))
+        // Greyed out, but keeps its tick, while it can't do anything: no flash to stand in for the
+        // popup, 🌐 set to something else, or nothing to switch to.
+        replaceGlobePopup.isEnabled = settings.flashOnLayoutChange && globeSetUp && enoughLayouts
+        menu.addItem(replaceGlobePopup)
 
         let parent = NSMenuItem(title: "Switching", action: nil, keyEquivalent: "")
         parent.submenu = menu
@@ -285,6 +301,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func toggleShowCursorIndicator() { settings.showCursorIndicator.toggle() }
     @objc private func toggleShowAtCaret() { settings.showIndicatorAtCaret.toggle() }
     @objc private func toggleFlash() { settings.flashOnLayoutChange.toggle() }
+    @objc private func toggleReplaceGlobePopup() { settings.replaceGlobePopup.toggle() }
     @objc private func toggleRememberPerApp() {
         settings.rememberLayoutPerApp.toggle()
         // Start fresh, so layouts remembered long ago don't jump back unexpectedly.
