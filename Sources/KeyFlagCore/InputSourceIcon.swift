@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 
 /// Builds the images shown in the menu bar and next to the pointer.
 @MainActor
@@ -19,11 +20,44 @@ public enum InputSourceIcon {
     /// layouts without a country. Cached, since waving frames take a moment to render.
     public static func flagFrames(for source: InputSource, style: FlagStyle, height: CGFloat) -> [NSImage]? {
         guard let country = countryCode(for: source) else { return nil }
-        let key = "\(country)/\(style.rawValue)/\(height)"
+        let mark = variantMark(for: source)
+        let key = "\(country)/\(style.rawValue)/\(height)/\(mark?.cacheKey ?? "")"
         if let cached = flagCache[key] { return cached }
-        let frames = FlagArt.frames(countryCode: country, style: style, height: height)
+        var frames = FlagArt.frames(countryCode: country, style: style, height: height)
+        if let mark, let plain = frames { frames = mark.overlay(plain) }
         flagCache[key] = frames
         return frames
+    }
+
+    /// The mark that tells `source` apart from another enabled layout with the same flag.
+    public static func variantMark(for source: InputSource) -> VariantMark? {
+        let overrides = Settings.shared.flagOverrides
+        if variantMarks == nil || overrides != variantMarksOverrides {
+            observeLayoutChanges()
+            variantMarksOverrides = overrides
+            let enabled = InputSource.selectableKeyboardSources().compactMap { source in
+                countryCode(for: source).map { VariantMark.Layout(id: source.id, name: source.localizedName, flag: $0) }
+            }
+            variantMarks = VariantMark.marks(for: enabled)
+        }
+        return variantMarks?[source.id]
+    }
+
+    /// Built on first use; rebuilt when layouts are enabled or disabled, or when the flag
+    /// choices it was built with change. The choices are compared rather than observed, so a
+    /// Settings observer that redraws before ours could run still gets the new marks.
+    private static var variantMarks: [String: VariantMark]?
+    private static var variantMarksOverrides: [String: String] = [:]
+    private static var layoutObserver: NSObjectProtocol?
+
+    private static func observeLayoutChanges() {
+        guard layoutObserver == nil else { return }
+        layoutObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name(kTISNotifyEnabledKeyboardInputSourcesChanged as String),
+            object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { variantMarks = nil }
+        }
     }
 
     /// Whether `source` shows macOS's own icon rather than a flag: with Flags ▸ Off, for input
