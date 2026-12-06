@@ -178,6 +178,9 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(toggle("Show Caps Lock State", settings.showCapsLockState, #selector(toggleShowCapsLock))
             .symbol("capslock")
             .tip("Adds ⇪ to the indicator and the menu bar icon while Caps Lock is on."))
+        menu.addItem(toggle("Always Show Variant Mark", settings.alwaysShowVariantMarks, #selector(toggleAlwaysShowVariantMarks))
+            .symbol("tag")
+            .tip("Marks a layout variant on its flag, such as PC or QWERTY, even when no other enabled layout shows the same flag. Off, the mark appears only to tell two layouts with the same flag apart."))
         menu.addItem(toggle("Reduce Size", settings.reduceIndicatorSize, #selector(toggleReduceSize))
             .symbol("arrow.down.right.and.arrow.up.left"))
         // Flags are never tinted, so this only does something while an input source shows
@@ -310,6 +313,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func toggleHideWhileTyping() { settings.hideIndicatorWhileTyping.toggle() }
     @objc private func toggleShowCapsLock() { settings.showCapsLockState.toggle() }
     @objc private func toggleReduceSize() { settings.reduceIndicatorSize.toggle() }
+    @objc private func toggleAlwaysShowVariantMarks() { settings.alwaysShowVariantMarks.toggle() }
 
     @objc private func selectFlagStyle(_ sender: NSMenuItem) {
         settings.flagStyle = FlagStyle(rawValue: sender.tag) ?? .classic

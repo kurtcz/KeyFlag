@@ -36,6 +36,7 @@ struct SettingsTests {
         #expect(!settings.reduceIndicatorSize)
         #expect(settings.unsupportedInputSourceWarningsShown.isEmpty)
         #expect(settings.showCapsLockState)
+        #expect(!settings.alwaysShowVariantMarks)
     }
 
     @Test func valuesPersistAcrossInstances() {

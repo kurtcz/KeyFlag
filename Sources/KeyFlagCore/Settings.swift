@@ -101,6 +101,7 @@ public final class Settings {
         case modifierTaps
         case passwordLayoutID
         case replaceGlobePopup
+        case alwaysShowVariantMarks
     }
 
 
@@ -153,6 +154,13 @@ public final class Settings {
     public var showCapsLockState: Bool {
         get { bool(.showCapsLockState, default: true) }
         set { store(newValue, .showCapsLockState) }
+    }
+
+    /// Mark layout variants ("PC", "QWERTY") even when no other enabled layout shares their
+    /// flag. Off, a variant is marked only when it would otherwise look like another layout.
+    public var alwaysShowVariantMarks: Bool {
+        get { bool(.alwaysShowVariantMarks, default: false) }
+        set { store(newValue, .alwaysShowVariantMarks) }
     }
 
     /// Input source IDs we already warned the user about.

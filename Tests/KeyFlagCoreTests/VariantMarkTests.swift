@@ -48,6 +48,18 @@ final class VariantMarkTests: XCTestCase {
         XCTAssertEqual(result["Czech-QWERTY"], .label(full: "QWERTY", short: "Y"))
     }
 
+    func testAlwaysMarksVariantsWithoutAClash() {
+        let layouts = [layout("British-PC", "GB"), layout("Czech-QWERTY", "CZ"), layout("US", "US"), layout("German", "DE")]
+        let result = VariantMark.marks(for: layouts, always: true).reduce(into: [String: VariantMark]()) {
+            $0[String($1.key.dropFirst("com.apple.keylayout.".count))] = $1.value
+        }
+        XCTAssertEqual(result, [
+            "British-PC": .label(full: "PC", short: "PC"),
+            "Czech-QWERTY": .label(full: "QWERTY", short: "Y"),
+        ], "plain layouts stay unmarked")
+        XCTAssertEqual(marks(layouts), [:], "off by default")
+    }
+
     func testTurkishLayoutsShowTheirFirstLetterKey() {
         let result = marks([layout("Turkish-QWERTY-PC", "TR"), layout("Turkish-Standard", "TR")])
         XCTAssertEqual(result["Turkish-QWERTY-PC"], .label(full: "Q", short: "Q"))

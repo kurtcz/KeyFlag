@@ -3,7 +3,7 @@ import AppKit
 /// A small mark on a flag that tells a layout apart from another enabled layout showing the
 /// same flag, like the "PC" corner on the old Mac OS X British – PC icon. Only layouts that
 /// clash get one: with U.S. and U.S. International – PC both enabled, the second shows "PC";
-/// with only one of them, neither does.
+/// with only one of them, neither does, unless Always Show Variant Mark is on.
 public enum VariantMark: Hashable, Sendable {
     /// Text in a pill at the bottom right: `full` from `minFullHeight` up, `short` in the menu bar.
     case label(full: String, short: String)
@@ -56,10 +56,10 @@ public enum VariantMark: Hashable, Sendable {
         ("Win", .label(full: "PC", short: "PC")), // RussianWin is "Russian – PC"
     ]
 
-    /// The mark for `layout`, or nil when no other enabled layout shows its flag, or when it
-    /// is the plain layout of a clash (U.S. next to U.S. International – PC stays unmarked).
-    static func mark(for layout: Layout, among enabled: [Layout]) -> VariantMark? {
-        guard enabled.contains(where: { $0.flag == layout.flag && $0.id != layout.id }) else { return nil }
+    /// The mark for `layout`, or nil when it is a plain layout (U.S. next to U.S. International
+    /// – PC stays unmarked), or when no other enabled layout shows its flag and `always` is off.
+    static func mark(for layout: Layout, among enabled: [Layout], always: Bool = false) -> VariantMark? {
+        guard always || enabled.contains(where: { $0.flag == layout.flag && $0.id != layout.id }) else { return nil }
         if layout.id.hasPrefix(layoutPrefix) {
             let name = String(layout.id.dropFirst(layoutPrefix.count))
             if let special = specialMarks[name] { return special }
@@ -81,10 +81,11 @@ public enum VariantMark: Hashable, Sendable {
     }
 
     /// The marks for every clashing layout in `enabled`, keyed by input source ID.
-    static func marks(for enabled: [Layout]) -> [String: VariantMark] {
+    /// With `always`, every variant gets its mark, clash or not.
+    static func marks(for enabled: [Layout], always: Bool = false) -> [String: VariantMark] {
         var result: [String: VariantMark] = [:]
         for layout in enabled {
-            if let mark = mark(for: layout, among: enabled) { result[layout.id] = mark }
+            if let mark = mark(for: layout, among: enabled, always: always) { result[layout.id] = mark }
         }
         return result
     }

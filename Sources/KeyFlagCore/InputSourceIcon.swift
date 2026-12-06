@@ -31,23 +31,30 @@ public enum InputSourceIcon {
 
     /// The mark that tells `source` apart from another enabled layout with the same flag.
     public static func variantMark(for source: InputSource) -> VariantMark? {
-        let overrides = Settings.shared.flagOverrides
-        if variantMarks == nil || overrides != variantMarksOverrides {
+        let settings = Settings.shared
+        let builtWith = VariantMarkSettings(overrides: settings.flagOverrides, always: settings.alwaysShowVariantMarks)
+        if variantMarks == nil || builtWith != variantMarksSettings {
             observeLayoutChanges()
-            variantMarksOverrides = overrides
+            variantMarksSettings = builtWith
             let enabled = InputSource.selectableKeyboardSources().compactMap { source in
                 countryCode(for: source).map { VariantMark.Layout(id: source.id, name: source.localizedName, flag: $0) }
             }
-            variantMarks = VariantMark.marks(for: enabled)
+            variantMarks = VariantMark.marks(for: enabled, always: builtWith.always)
         }
         return variantMarks?[source.id]
     }
 
-    /// Built on first use; rebuilt when layouts are enabled or disabled, or when the flag
-    /// choices it was built with change. The choices are compared rather than observed, so a
-    /// Settings observer that redraws before ours could run still gets the new marks.
+    /// Built on first use; rebuilt when layouts are enabled or disabled, or when the settings
+    /// it was built with change. The settings are compared rather than observed, so a Settings
+    /// observer that redraws before ours could run still gets the new marks.
     private static var variantMarks: [String: VariantMark]?
-    private static var variantMarksOverrides: [String: String] = [:]
+    private static var variantMarksSettings: VariantMarkSettings?
+
+    /// The settings the marks depend on: flag choices, and Always Show Variant Mark.
+    private struct VariantMarkSettings: Equatable {
+        let overrides: [String: String]
+        let always: Bool
+    }
     private static var layoutObserver: NSObjectProtocol?
 
     private static func observeLayoutChanges() {
