@@ -27,7 +27,7 @@ if [[ -f Scripts/signing.local.env ]]; then
 fi
 
 CONFIG="${CONFIG:-release}"
-VERSION="${VERSION:-0.2.1}"
+VERSION="${VERSION:-0.2.2}"
 BUILD="${BUILD:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
 BUNDLE_ID="${BUNDLE_ID:-com.tnemec.keyflag}"
 # Sparkle: the appcast and the EdDSA public key matching the private key in the maintainer's
