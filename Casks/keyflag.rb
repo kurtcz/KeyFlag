@@ -1,8 +1,8 @@
 # Homebrew cask for a tap (published copy: kurtcz/homebrew-tap, Casks/keyflag.rb).
 # After each release: set version and sha256 (shasum -a 256 build/KeyFlag-<version>.zip).
 cask "keyflag" do
-  version "0.2.1"
-  sha256 "6cd2b410841cc34156704f9bc674888fc8aeb77bd24697b866e3c8a9bbdfcdd4"
+  version "0.2.2"
+  sha256 "bb871ebcded6541b6b2909d4df44ae4ab35d436a79da5c4a173c5cbf3a7a8c28"
 
   url "https://github.com/kurtcz/KeyFlag/releases/download/v#{version}/KeyFlag-#{version}.zip"
   name "KeyFlag"

@@ -7,6 +7,14 @@
     <language>en</language>
     <!-- Scripts/release.sh prints an <item> for each release; add it here, newest first. -->
     <item>
+      <title>Version 0.2.2</title>
+      <pubDate>Sun, 06 Dec 2026 10:23:42 +0000</pubDate>
+      <sparkle:version>26</sparkle:version>
+      <sparkle:shortVersionString>0.2.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/kurtcz/KeyFlag/releases/download/v0.2.2/KeyFlag-0.2.2.zip" sparkle:edSignature="AfpYcvLmMg4vnBdH7KsQEicwMzxU/Gv6UoA2UpUzpxi+AflQ6zQdPwMM3BRH93rqr+U2tGHyFqZupq5lzaLMCw==" length="5914398" type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 0.2.1</title>
       <pubDate>Mon, 30 Nov 2026 09:55:15 +0000</pubDate>
       <sparkle:version>20</sparkle:version>
